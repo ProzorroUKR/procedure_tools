@@ -3,6 +3,7 @@ from typing import Any
 
 from procedure_tools.actions.common import attach_document, get_until, has_data
 from procedure_tools.actions.registry import action
+from procedure_tools.actions.time_offset import load_in_initial_clock
 from procedure_tools.context import Context
 from procedure_tools.steps import Step
 from procedure_tools.utils.data import get_data, get_token
@@ -58,7 +59,7 @@ def framework_qualification(context: Context, index: int) -> dict[str, Any]:
 def framework_create(context: Context, step: Step) -> None:
     """Create a framework (POST frameworks); sets framework, framework_token."""
     logger.info("Creating framework...\n")
-    data = context.load(step)
+    data = load_in_initial_clock(context, step, "frameworkDetails")
     response = context.client.post(
         "frameworks",
         json=data,

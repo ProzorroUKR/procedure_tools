@@ -33,8 +33,8 @@ STDIN_ERRORS: tuple[type[BaseException], ...] = (
     (ValueError, OSError, termios.error) if termios else (ValueError, OSError)
 )
 
-SummaryRow = tuple[str, str, str | None, str | None]
-ResultRow = tuple[str, str, str | None]
+SummaryRow = tuple[str, str, str | None, str | None, float | None]
+ResultRow = tuple[str, str, str | None, float | None]
 
 STATUS_DISABLED = "disabled"
 
@@ -76,6 +76,17 @@ def status_label(status: str, activity: str | None = None) -> str:
     return fore(str(status), STYLE_DIM) if STYLE_DIM else str(status)
 
 
+def format_duration(seconds: float) -> str:
+    if seconds < 60:
+        return f"{seconds:.1f}s"
+    total = int(seconds)
+    hours, rest = divmod(total, 3600)
+    minutes, secs = divmod(rest, 60)
+    if hours:
+        return f"{hours}h {minutes:02d}m {secs:02d}s"
+    return f"{minutes}m {secs:02d}s"
+
+
 def log_summary(rows: Iterable[Sequence[Any]]) -> None:
     rows = list(rows)
     if not rows:
@@ -88,7 +99,11 @@ def log_summary(rows: Iterable[Sequence[Any]]) -> None:
         status = row[1]
         activity = row[2] if len(row) > 2 else None
         error = row[3] if len(row) > 3 else None
-        lines.append(f" - {data_dir:<{width}}\t{status_label(status, activity)}")
+        elapsed = row[4] if len(row) > 4 else None
+        line = f" - {data_dir:<{width}}\t{status_label(status, activity)}"
+        if elapsed is not None:
+            line += f"\t{format_duration(elapsed)}"
+        lines.append(line)
         if status == "failed" and error:
             errors.append((data_dir, error))
     logger.info("\n".join(lines) + "\n")
@@ -106,8 +121,8 @@ def log_summary(rows: Iterable[Sequence[Any]]) -> None:
 
 def log_results_summary(results: Iterable[ResultRow]) -> None:
     rows: list[SummaryRow] = []
-    for data_dir, status, error in results:
-        rows.append((data_dir, status, None, error if status == "failed" else None))
+    for data_dir, status, error, elapsed in results:
+        rows.append((data_dir, status, None, error if status == "failed" else None, elapsed))
     log_summary(rows)
 
 
@@ -126,6 +141,8 @@ class RunController:
         }
         self._results: dict[str, tuple[int | None, str | None]] = {data_dir: (None, None) for data_dir in data_dirs}
         self._activity: dict[str, str | None] = {data_dir: None for data_dir in data_dirs}
+        self._started_at: dict[str, float] = {}
+        self._finished_at: dict[str, float] = {}
         self._data_dirs = list(data_dirs)
         self._listener: threading.Thread | None = None
         self._fd: int | None = None
@@ -173,6 +190,8 @@ class RunController:
         with self._lock:
             self._statuses[data_dir] = "running"
             self._activity[data_dir] = None
+            self._started_at[data_dir] = time.monotonic()
+            self._finished_at.pop(data_dir, None)
             if not self._resume.is_set():
                 self._maybe_signal_quiet_locked()
 
@@ -183,8 +202,21 @@ class RunController:
             self._statuses[data_dir] = status_from_code(code)
             self._results[data_dir] = (code, error)
             self._activity[data_dir] = None
+            if data_dir in self._started_at and data_dir not in self._finished_at:
+                self._finished_at[data_dir] = time.monotonic()
             if not self._resume.is_set():
                 self._maybe_signal_quiet_locked()
+
+    def elapsed(self, data_dir: str) -> float | None:
+        """Seconds the data folder has run so far, or ran in total; None if it never started."""
+        with self._lock:
+            return self._elapsed_locked(data_dir)
+
+    def _elapsed_locked(self, data_dir: str) -> float | None:
+        started = self._started_at.get(data_dir)
+        if started is None:
+            return None
+        return self._finished_at.get(data_dir, time.monotonic()) - started
 
     def set_activity(self, data_dir: str | None, activity: str | None) -> None:
         data_dir = data_dir or self.current_data_dir()
@@ -233,7 +265,9 @@ class RunController:
                 status = self._statuses.get(data_dir, "pending")
                 activity = self._activity.get(data_dir)
                 _, error = self._results.get(data_dir, (None, None))
-                rows.append((data_dir, status, activity, error if status == "failed" else None))
+                rows.append(
+                    (data_dir, status, activity, error if status == "failed" else None, self._elapsed_locked(data_dir))
+                )
         log_summary(rows)
 
     def _running_count_locked(self) -> int:

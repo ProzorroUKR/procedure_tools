@@ -1,6 +1,6 @@
 {
   "data": {
-    "dateSigned": "{{ contracts[0].dateModified }}",
+    "dateSigned": "{{ to_tender_clock(contracts[0].dateModified) }}",
     "status": "active"
   }
 }

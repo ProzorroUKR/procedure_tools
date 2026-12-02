@@ -224,9 +224,9 @@ def run(args: argparse.Namespace, session: requests.Session | None = None) -> No
 
     def result_row(data_dir: str) -> ResultRow:
         if data_dir in disabled:
-            return data_dir, STATUS_DISABLED, None
+            return data_dir, STATUS_DISABLED, None, None
         code, error = codes.get(data_dir) or (None, None)
-        return data_dir, status_from_code(code), error
+        return data_dir, status_from_code(code), error, controller.elapsed(data_dir)
 
     try:
         if disabled:
@@ -391,6 +391,22 @@ def build_parser(
         metavar=str(ACCELERATION_DEFAULT),
         type=int,
         default=env_values.get("acceleration"),
+    )
+    parser.add_argument(
+        "--time-offset",
+        dest="time_offset",
+        help="Move the sandbox tender clock (time_offset) instead of waiting for the tender dates (env TIME_OFFSET)",
+        action=argparse.BooleanOptionalAction,
+        default=bool(env_values.get("time_offset")),
+    )
+    parser.add_argument(
+        "--time-offset-initial",
+        dest="time_offset_initial",
+        help="Create the tender (framework) in the sandbox clock with this offset in seconds, "
+        "a negative one starts it in the past (env TIME_OFFSET_INITIAL)",
+        metavar="-2592000",
+        type=int,
+        default=env_values.get("time_offset_initial"),
     )
     parser.add_argument(
         "--signature-verification-disabled",

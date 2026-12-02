@@ -4,6 +4,8 @@ import argparse
 import datetime
 import json
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from functools import partial
 from typing import TYPE_CHECKING, Any, cast
 
@@ -27,7 +29,7 @@ class Context(dict[str, Any]):
 
     The dictionary part is what actions read and update: created objects
     (``tender``, ``bids``, ``contracts``, ...), their access tokens
-    (``tender_token``, ``bids_tokens``, ...) and run settings (``acceleration``,
+    (``tender_token``, ``bids_tokens``, ...) and run settings (``acceleration``, ``time_offset``,
     ``submission``, ``constants``). The same dictionary is the template context
     of the data files, so ``{{ tender.id }}`` or ``{{ contracts[0].dateModified }}``
     resolve to whatever the previous actions stored.
@@ -52,6 +54,8 @@ class Context(dict[str, Any]):
         self.allow_fail_next = False
         self.resources: dict[str, str] = {}
         """Resource files registered by title, looked up before ``data_path``."""
+        self.time_offset_override: datetime.timedelta | None = None
+        """The clock offset of the templates while an object is created with --time-offset-initial."""
 
     # --- templates
 
@@ -60,16 +64,33 @@ class Context(dict[str, Any]):
             "acceleration": self.get("acceleration", 1),
             "client_timedelta": self.get("client_timedelta"),
         }
+        # sandbox virtual clock of the tender (of the framework before the tender):
+        # "now" and the real server dates in the tender clock
+        tender = self.get("tender")
+        time_offset = self.time_offset_override
+        if time_offset is None:
+            time_offset = helpers.get_time_offset(tender or self.get("framework"))
         return {
             **self,
             "fake": fake,
             "fake_en": fake_en,
             "from_date": partial(helpers.from_date, **now_kwargs),
             "from_date_iso": partial(helpers.from_date_iso, **now_kwargs),
-            "from_now": partial(helpers.from_now, **now_kwargs),
-            "from_now_iso": partial(helpers.from_now_iso, **now_kwargs),
+            "from_now": partial(helpers.from_now, time_offset=time_offset, **now_kwargs),
+            "from_now_iso": partial(helpers.from_now_iso, time_offset=time_offset, **now_kwargs),
+            "to_tender_clock": partial(helpers.to_tender_clock, tender=tender),
             "datetime": datetime,
         }
+
+    @contextmanager
+    def clock(self, time_offset: datetime.timedelta) -> Iterator[None]:
+        """The templates rendered inside are in the clock with ``time_offset`` (an object created in it)."""
+        previous = self.time_offset_override
+        self.time_offset_override = time_offset
+        try:
+            yield
+        finally:
+            self.time_offset_override = previous
 
     def render(self, content: str) -> str:
         template: Template = Template(content)

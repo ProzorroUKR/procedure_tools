@@ -3,7 +3,12 @@ import threading
 import time
 
 from procedure_tools.utils.handlers import EX_OK
-from procedure_tools.utils.runtime import RunController, get_controller, set_controller
+from procedure_tools.utils.runtime import (
+    RunController,
+    format_duration,
+    get_controller,
+    set_controller,
+)
 
 
 def test_run_controller_summary_states() -> None:
@@ -103,3 +108,25 @@ def test_run_controller_keeps_disabled_data_dirs_in_summary() -> None:
     with controller._lock:
         assert controller._statuses["two"] == "disabled"
     assert controller._data_dirs == ["one", "two", "three"]
+
+
+def test_format_duration() -> None:
+    assert format_duration(0.04) == "0.0s"
+    assert format_duration(12.34) == "12.3s"
+    assert format_duration(65.9) == "1m 05s"
+    assert format_duration(3725) == "1h 02m 05s"
+
+
+def test_run_controller_tracks_elapsed_time() -> None:
+    controller = RunController(["one", "two"])
+    assert controller.elapsed("one") is None
+    controller.mark_started("one")
+    time.sleep(0.02)
+    running = controller.elapsed("one")
+    assert running is not None and running >= 0.02
+    controller.mark_finished("one", EX_OK, None)
+    finished = controller.elapsed("one")
+    time.sleep(0.02)
+    assert controller.elapsed("one") == finished
+    controller.mark_finished("two", None, None)
+    assert controller.elapsed("two") is None

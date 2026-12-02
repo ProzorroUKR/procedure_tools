@@ -5,27 +5,31 @@ hand-over between steps are exercised without a CDB instance.
 """
 
 # fakes mirror the real client and action signatures
-# pylint: disable=redefined-outer-name,unused-argument
+# pylint: disable=redefined-outer-name,unused-argument,too-many-lines
 
 import argparse
 import copy
 import json
 import re
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from procedure_tools import runner
+from procedure_tools.actions import time_offset as time_offset_actions
 from procedure_tools.actions import wait as wait_actions
 from procedure_tools.context import Context
 from procedure_tools.runner import process_tools
+from procedure_tools.utils.date import get_utcnow
 from procedure_tools.utils.file import get_default_data_dirs
 from procedure_tools.utils.handlers import ProcedureExit, allowed_error_handler, default_error_handler
+from procedure_tools.utils.helpers import from_now
 
 DATE = "2026-01-01T10:00:00+02:00"
+REAL_NOW = "2025-12-31T10:00:00+02:00"  # the real time of the fake API: the tender clock starts here
 
 
 def item(index: int, lot: str = "lot") -> dict[str, Any]:
@@ -117,6 +121,7 @@ class FakeCDBClient:
         self.calls: list[tuple[str, str]] = []
         self.counter = 0
         self.tender: dict[str, Any] | None = None
+        self.framework: dict[str, Any] | None = None
         self.bids: list[str] = []
         self.awards: list[dict[str, Any]] = []
         self.complaints: dict[str, list[dict[str, Any]]] = {}
@@ -127,6 +132,10 @@ class FakeCDBClient:
         self.contracts: dict[str, dict[str, Any]] = {}
         self.changes: dict[str, list[dict[str, Any]]] = {}
         self.contracts_count = 12
+        self.clock: list[str] = [REAL_NOW]  # the tender clock: its "now" after every move
+
+    def time_offset(self) -> int:
+        return int((datetime.fromisoformat(self.clock[-1]) - datetime.fromisoformat(REAL_NOW)).total_seconds())
 
     def new_id(self, prefix: str) -> str:
         self.counter += 1
@@ -240,9 +249,14 @@ class FakeCDBClient:
         if path == "tenders" or re.fullmatch(r"plans/[^/]+/tenders", path):
             return self.make_tender(body)
         if path == "frameworks":
-            return self.obj("framework", body, agreementID="agreement1")
+            payload = self.obj("framework", body, agreementID="agreement1")
+            self.framework = payload["data"]
+            return payload
         if re.fullmatch(r"frameworks/[^/]+", path):
-            return self.obj("framework", body, path=path, agreementID="agreement1")
+            if self.framework is None:
+                return self.obj("framework", body, path=path, agreementID="agreement1")
+            self.framework.update(body.get("data", {}))
+            return {"data": self.framework}
         if path == "submissions":
             return self.obj("submission", body)
         if re.fullmatch(r"submissions/[^/]+", path):
@@ -257,6 +271,16 @@ class FakeCDBClient:
             assert self.tender is not None, "tender was not created"
             self.tender.update(body.get("data", {}))
             return {"data": self.tender, "config": {"hasAuction": True}}
+        if re.fullmatch(r"tenders/[^/]+/time_offset", path):
+            time_offset = self.time_offset()
+            if method == "POST":
+                now = body["data"]["now"]
+                assert datetime.fromisoformat(now) > datetime.fromisoformat(self.clock[-1]), "the clock is moved back"
+                self.clock.append(now)
+                time_offset = self.time_offset()
+                assert self.tender is not None, "tender was not created"
+                self.tender["procurementMethodDetails"] = f"time_offset={time_offset}"
+            return {"data": {"time_offset": time_offset, "now": self.clock[-1]}}
         if re.fullmatch(r"tenders/[^/]+/credentials", path):
             return self.make_tender({})
         if re.fullmatch(r"tenders/[^/]+/agreements", path):
@@ -400,6 +424,8 @@ def make_args(data_dir: str, **overrides: Any) -> argparse.Namespace:
         pause=None,
         wait=[],
         reviewer_token="reviewer",
+        time_offset=False,
+        time_offset_initial=None,
         bot_token="bot",
         disable_complaints=False,
         disable_claims=False,
@@ -435,6 +461,13 @@ def fake_api(monkeypatch: pytest.MonkeyPatch) -> tuple[FakeCDBClient, FakeDSClie
         return client.get(f"tenders/{tender_id}")
 
     monkeypatch.setattr(wait_actions, "wait_tender_status", wait_tender_status)
+
+    def auction_sleep(seconds: float) -> None:
+        # the auction is over while the action waits
+        assert client.tender is not None, "tender was not created"
+        client.tender["status"] = "active.qualification"
+
+    monkeypatch.setattr(time_offset_actions, "sleep", auction_sleep)
     return client, ds_client
 
 
@@ -453,6 +486,8 @@ def test_above_threshold_offline_flow(fake_api: tuple[FakeCDBClient, FakeDSClien
     client, ds_client = fake_api
     context = process_tools(make_args("aboveThreshold"))
     calls = client.calls
+    # the tender dates are waited for: the tender clock is not moved without --time-offset
+    assert not any(path.endswith("/time_offset") for _, path in calls)
     # plan then tender under the plan
     assert ("POST", "plans") in calls
     assert ("POST", f"plans/{context['plan']['id']}/tenders") in calls
@@ -493,6 +528,240 @@ def test_above_threshold_offline_flow(fake_api: tuple[FakeCDBClient, FakeDSClien
         "contracts/contract0/changes/change" + str(context["contracts"][0]["changes"][0]["id"][6:]),
     ) in calls
     assert context["contracts"][0]["status"] == "terminated"
+
+
+def test_above_threshold_time_offset_offline_flow(fake_api: tuple[FakeCDBClient, FakeDSClient]) -> None:
+    client, _ = fake_api
+    context = process_tools(make_args("aboveThreshold", acceleration=None, time_offset=True))
+    tender = context["tender"]
+    # not accelerated: real durations
+    assert tender["procurementMethodDetails"].startswith("time_offset=")
+    assert "accelerator" not in tender["procurementMethodDetails"]
+    tender_period = datetime.fromisoformat(tender["tenderPeriod"]["endDate"]) - datetime.fromisoformat(
+        tender["tenderPeriod"]["startDate"]
+    )
+    assert abs(tender_period - timedelta(days=40)) < timedelta(seconds=1)
+    # the clock is moved to the next check (DATE) instead of waiting; the award complaint periods (DATE) are passed
+    assert client.clock == [REAL_NOW, DATE]
+    # the real server dates are in the tender clock in the templates: dateSigned of the contracts
+    time_offset = datetime.fromisoformat(DATE) - datetime.fromisoformat(REAL_NOW)
+    assert context["contracts"][0]["dateSigned"] == (datetime.fromisoformat(DATE) + time_offset).isoformat()
+    assert context["tender"]["status"] == "complete"
+
+
+def test_time_offset_initial_offline_flow(fake_api: tuple[FakeCDBClient, FakeDSClient]) -> None:
+    client, _ = fake_api
+    real_now = datetime.now().astimezone()
+    context = process_tools(make_args("aboveThreshold", time_offset_initial=-2592000))
+    tender = context["tender"]
+    # the tender starts in the past: created with the offset, its dates are in its clock
+    assert tender["procurementMethodDetails"] == "quick, accelerator=100, time_offset=-2592000"
+    start_date = datetime.fromisoformat(tender["tenderPeriod"]["startDate"])
+    assert abs(start_date - (real_now - timedelta(days=30))) < timedelta(minutes=1)
+    # the real server dates are in the tender clock: dateSigned of the contracts
+    assert context["contracts"][0]["dateSigned"] == (datetime.fromisoformat(DATE) - timedelta(days=30)).isoformat()
+    # without --time-offset the clock isn't moved
+    assert not any(path.endswith("/time_offset") for _, path in client.calls)
+
+
+def test_time_offset_now_across_dst() -> None:
+    # the tender "now" is in the absolute time: the local wall clock arithmetic is an hour off across a DST change
+    for days in (30, 94, 183, 365):
+        time_offset = -timedelta(days=days, seconds=17)
+        now = from_now(time_offset=time_offset)
+        assert abs(now - (get_utcnow() + time_offset)) < timedelta(seconds=1)
+
+
+def test_time_offset_initial_agreement_offline_flow(fake_api: tuple[FakeCDBClient, FakeDSClient]) -> None:
+    real_now = datetime.now().astimezone()
+    context = process_tools(
+        make_args("dynamicPurchasingSystem.competitiveOrdering.short", time_offset_initial=-2592000)
+    )
+    # the framework starts in the past
+    assert context["framework"]["frameworkDetails"].endswith("time_offset=-2592000")
+    # the tender of its agreement gets the agreement clock: no time_offset of its own, its dates are in that clock
+    tender = context["tender"]
+    assert "time_offset" not in (tender.get("procurementMethodDetails") or "")
+    start_date = datetime.fromisoformat(tender["tenderPeriod"]["startDate"])
+    assert abs(start_date - (real_now - timedelta(days=30))) < timedelta(minutes=1)
+
+
+def test_tender_time_offset_auction(fake_api: tuple[FakeCDBClient, FakeDSClient]) -> None:
+    client, _ = fake_api
+    context = runner.build_context(make_args("aboveThreshold", time_offset=True))
+    context["tender"] = client.make_tender({"data": {"status": "active.auction"}})["data"]
+    context["tender_token"] = "tender-token"
+    assert client.tender is not None
+    now = datetime.now().astimezone().replace(microsecond=0)
+    client.tender["lots"] = [
+        {
+            "id": "lot1",
+            "status": "active",
+            "auctionPeriod": {"startDate": (now + timedelta(days=1, hours=2)).isoformat()},
+        },
+        {"id": "lot2", "status": "active", "auctionPeriod": {"startDate": (now + timedelta(days=1)).isoformat()}},
+        # finished and cancelled lots are not waited for
+        {
+            "id": "lot3",
+            "status": "active",
+            "auctionPeriod": {"startDate": (now - timedelta(hours=1)).isoformat(), "endDate": now.isoformat()},
+        },
+        {"id": "lot4", "status": "cancelled", "auctionPeriod": {"startDate": (now - timedelta(hours=2)).isoformat()}},
+    ]
+    time_offset_actions.move_tender_clock_through_auctions(context)
+    # a bit before the earliest auction start, the auction module replans it
+    assert client.clock == [REAL_NOW, (now + timedelta(days=1) - timedelta(minutes=2)).isoformat()]
+    assert context["tender"]["status"] == "active.qualification"
+
+
+def test_tender_time_offset_auction_skipped(
+    fake_api: tuple[FakeCDBClient, FakeDSClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, _ = fake_api
+    auction_stages: dict[str, int | None] = {}
+    monkeypatch.setattr(time_offset_actions, "get_auction_stage", auction_stages.get)
+    context = runner.build_context(make_args("aboveThreshold", time_offset=True))
+    context["tender"] = client.make_tender({"data": {"status": "active.auction"}})["data"]
+    context["tender_token"] = "tender-token"
+    assert client.tender is not None
+    now = datetime.now().astimezone().replace(microsecond=0)
+    # the start has passed and the auction module hasn't planned the auction (no auctionUrl)
+    client.tender["lots"] = [
+        {"id": "lot1", "status": "active", "auctionPeriod": {"startDate": (now - timedelta(minutes=10)).isoformat()}},
+    ]
+    client.tender["next_check"] = (now + timedelta(hours=1)).isoformat()
+    time_offset_actions.move_tender_clock_through_auctions(context)
+    # the clock is moved to the next check: the API replans the auction
+    assert client.clock == [REAL_NOW, (now + timedelta(hours=1)).isoformat()]
+
+    # a planned auction (it has the auction url) runs: the clock isn't moved
+    client.clock = [REAL_NOW]
+    client.tender["status"] = "active.auction"
+    client.tender["procurementMethodDetails"] = ""
+    client.tender["lots"][0]["auctionUrl"] = "http://auction/tenders/lot1"
+    auction_stages["http://auction/tenders/lot1"] = 3
+    time_offset_actions.move_tender_clock_through_auctions(context)
+    assert client.clock == [REAL_NOW]
+
+    # a planned auction the auction module hasn't run in time waits to be replanned: the clock is moved to next_check
+    client.tender["status"] = "active.auction"
+    client.tender["procurementMethodDetails"] = ""
+    auction_stages["http://auction/tenders/lot1"] = time_offset_actions.AUCTION_RESCHEDULED_STAGE
+    time_offset_actions.move_tender_clock_through_auctions(context)
+    assert client.clock == [REAL_NOW, (now + timedelta(hours=1)).isoformat()]
+
+
+def test_get_auction_stage(monkeypatch: pytest.MonkeyPatch) -> None:
+    requested: list[str] = []
+
+    class Response:
+        def raise_for_status(self) -> None:
+            pass
+
+        def json(self) -> dict[str, Any]:
+            return {"current_stage": -101}
+
+    def get(url: str, timeout: float) -> Response:
+        requested.append(url)
+        return Response()
+
+    monkeypatch.setattr(time_offset_actions.requests, "get", get)
+    # the auction module api is on the host of the auction url
+    assert time_offset_actions.get_auction_stage("http://auction.example/tenders/t1_l1") == -101
+    assert requested == ["http://auction.example/api/auctions/t1_l1"]
+
+    def get_error(url: str, timeout: float) -> Response:
+        raise time_offset_actions.requests.ConnectionError("no auction module")
+
+    monkeypatch.setattr(time_offset_actions.requests, "get", get_error)
+    assert time_offset_actions.get_auction_stage("http://auction.example/tenders/t1_l1") is None
+
+
+def test_wait_auction_participation_urls_cancelled_lot(monkeypatch: pytest.MonkeyPatch) -> None:
+    tender = {
+        "id": "tender1",
+        "lots": [
+            {"id": "lot1", "status": "active", "auctionPeriod": {"startDate": DATE}},
+            # cancelled after the auction is planned: it keeps auctionPeriod, but has no auction
+            {"id": "lot2", "status": "cancelled", "auctionPeriod": {"startDate": DATE}},
+        ],
+    }
+    bid = {
+        "id": "bid1",
+        "lotValues": [
+            {"relatedLot": "lot1", "status": "active", "participationUrl": "http://auction/lot1"},
+            {"relatedLot": "lot2", "status": "active"},
+        ],
+    }
+
+    class Client:
+        def get(self, path: str, **kwargs: Any) -> FakeResponse:
+            return FakeResponse({"data": bid if "/bids/" in path else tender})
+
+    sleeps: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        # the urls are checked again after a pause: the second pause means waiting for the cancelled lot
+        sleeps.append(seconds)
+        assert len(sleeps) == 1, "the participation urls are waited for the cancelled lot"
+
+    monkeypatch.setattr(wait_actions, "sleep", sleep)
+    wait_actions.wait_auction_participation_urls(
+        Client(),  # type: ignore[arg-type]
+        make_args("aboveThreshold"),
+        "tender1",
+        [{"data": {"id": "bid1"}, "access": {"token": "bid1-token"}}],
+    )
+
+
+def test_wait_tender_status_time_offset(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = FakeCDBClient()
+    monkeypatch.setattr(runner, "build_clients", lambda args, session=None: (client, FakeDSClient()))
+    context = runner.build_context(make_args("aboveThreshold", time_offset=True))
+    context["tender"] = client.make_tender({"data": {"status": "active.tendering"}})["data"]
+    context["tender_token"] = "tender-token"
+    assert client.tender is not None
+    client.tender["next_check"] = "2999-01-01T00:00:00+02:00"  # the next check is ahead in the real time
+    monkeypatch.setattr(wait_actions, "STATUS_TIME_OFFSET_DELAY", 0)
+
+    def sleep(seconds: float) -> None:
+        # the chronograph switches the tender after the clock is moved
+        assert client.tender is not None
+        if len(client.clock) > 1:
+            client.tender["status"] = "active.auction"
+
+    monkeypatch.setattr(wait_actions, "sleep", sleep)
+    wait_actions.wait_tender_status(
+        client,  # type: ignore[arg-type]
+        context.args,
+        context,
+        context["tender"]["id"],
+        delay=1,
+        status=["active.auction"],
+    )
+    # the clock is moved to the next check (in the tender clock: the real date + the tender time offset)
+    assert client.clock == [REAL_NOW, "2999-01-01T00:00:00+02:00"]
+
+    # without --time-offset the status is just waited for
+    client.clock = [REAL_NOW]
+    client.tender["status"] = "active.tendering"
+    context["time_offset"] = False
+
+    def chronograph_sleep(seconds: float) -> None:
+        # the status comes with the real time
+        assert client.tender is not None
+        client.tender["status"] = "active.auction"
+
+    monkeypatch.setattr(wait_actions, "sleep", chronograph_sleep)
+    wait_actions.wait_tender_status(
+        client,  # type: ignore[arg-type]
+        context.args,
+        context,
+        context["tender"]["id"],
+        delay=1,
+        status=["active.auction"],
+    )
+    assert client.clock == [REAL_NOW]
 
 
 def test_below_threshold_offline_claims(fake_api: tuple[FakeCDBClient, FakeDSClient]) -> None:

@@ -142,6 +142,11 @@ def test_open_tendering_ua_central() -> None:
 
 
 @skipifenv
+def test_open_tendering_ua_local() -> None:
+    run_data("openTendering.UA.local", "tender_bid_patch_1.json")
+
+
+@skipifenv
 def test_below_threshold() -> None:
     run_data("belowThreshold", "tender_patch.json")
 

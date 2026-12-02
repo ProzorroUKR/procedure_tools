@@ -552,6 +552,19 @@ def tender_patch_success_handler(response: requests.Response) -> None:
     logger.info(msg)
 
 
+def tender_time_offset_success_handler(response: requests.Response) -> None:
+    msg = "Tender clock moved:\n"
+    msg += format_log_fields(
+        response.json(),
+        [
+            "data.time_offset",
+            "data.now",
+        ],
+    )
+
+    logger.info(msg)
+
+
 def tender_post_criteria_success_handler(response: requests.Response) -> None:
     msg = "Tender criteria created:\n"
     msg += format_log_fields(
