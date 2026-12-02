@@ -1,0 +1,150 @@
+{
+  "data": [
+    {
+      "requirement": {
+        "id": "e0ea9ac8fc004988a30d40a12a748129"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "8a346ee59d7848889553ea5427bfa02b"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "b0fa57a6176c43be9581ce8123c1d269"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "66b9042237c540cfaf8362f67f424eec"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "cbcced626666410bb7d979d7c7ca1b5e"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "d905cbb3823e4c0ebc16c308a3895af5"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "0b19f2e67553435c84a9f1b29195cdf6"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "c4124372919f473dad63dfb133a5aa26"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "bed94028e8d244c19c4e543b9df9da91"
+      },
+      "values": [
+        "ukr"
+      ]
+    },
+    {
+      "evidences": [
+        {
+          "relatedDocument": {
+            "title": "name.doc"
+          },
+          "title": "Інформаційна довідка або витяг з реєстру",
+          "type": "document"
+        }
+      ],
+      "requirement": {
+        "id": "83c15d8f026342808757a29f25466fb0"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "e638a1444c3a48d187ad5450f33a9bab"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "55c836b49598491588bf4eac3a867c92"
+      },
+      "value": 100
+    },
+    {
+      "requirement": {
+        "id": "4ef8be1cd303425593c25e5fd64c5b63"
+      },
+      "value": true
+    },
+    {
+      "evidences": [
+        {
+          "relatedDocument": {
+            "title": "name.doc"
+          },
+          "title": "Банківська гарантія забезпечення тендерної пропозиції/пропозиції",
+          "type": "document"
+        }
+      ],
+      "requirement": {
+        "id": "a8f6bddfe03e42ab999d583c79399c2a"
+      },
+      "value": 3
+    },
+    {
+      "requirement": {
+        "id": "dd3c44539f404af69a5dc0894f9b4156"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "26b53a71623e4dedb5aa7deaf623f40d"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "96fd24cfa8d14dbb9950c220d17bb473"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "224ea026e17e42b8b612a610f20ee1ba"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "cac9aeb06952461fbeca66529267f14b"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "17277cc66ffd48b0888d0bb38a65965d"
+      },
+      "value": true
+    },
+    {
+      "requirement": {
+        "id": "b0f927eecd364785a947d6f20a77de91"
+      },
+      "value": true
+    }
+  ]
+}
