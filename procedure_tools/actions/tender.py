@@ -8,6 +8,7 @@ from procedure_tools.actions.common import (
     tender_token,
 )
 from procedure_tools.actions.registry import action
+from procedure_tools.actions.time_offset import load_in_initial_clock
 from procedure_tools.context import Context
 from procedure_tools.steps import Step
 from procedure_tools.utils.data import get_data
@@ -26,7 +27,7 @@ logger = logging.getLogger(__name__)
 def tender_create(context: Context, step: Step) -> None:
     """Create a tender (POST tenders, or POST plans/{id}/tenders when a plan is in context); sets tender, tender_token, tender_config."""
     logger.info("Creating tender...\n")
-    data = context.load(step)
+    data = load_in_initial_clock(context, step, "procurementMethodDetails")
     plan = context.get("plan")
     path = f"plans/{plan['id']}/tenders" if plan else "tenders"
     response = context.client.post(

@@ -1,7 +1,7 @@
 {
   "data": {
     "contractNumber": 3,
-    "dateSigned": "{{ contracts[3].dateModified }}",
+    "dateSigned": "{{ to_tender_clock(contracts[3].dateModified) }}",
     "items": [
       {
         "additionalClassifications": [
@@ -43,8 +43,8 @@
       }
     ],
     "period": {
-      "startDate": "{{ contracts[3].dateModified }}",
-      "endDate": "{{ from_date_iso(contracts[3].dateModified, days=365) }}"
+      "startDate": "{{ to_tender_clock(contracts[3].dateModified) }}",
+      "endDate": "{{ from_date_iso(to_tender_clock(contracts[3].dateModified), days=365) }}"
     },
     "status": "active",
     "value": {

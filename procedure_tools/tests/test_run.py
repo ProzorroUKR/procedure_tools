@@ -1,5 +1,6 @@
 import argparse
 import logging
+import re
 from typing import Any
 
 import pytest
@@ -38,11 +39,28 @@ def runs_fixture(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return started
 
 
+DURATION_RE = re.compile(r"\t\d+\.\ds$")
+
+
 def summary_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
+    """Summary lines with the trailing execution time stripped."""
     for record in caplog.records:
         if record.getMessage().startswith("Summary"):
-            return [line.strip() for line in record.getMessage().splitlines()[1:] if line.strip()]
+            return [DURATION_RE.sub("", line.strip()) for line in record.getMessage().splitlines()[1:] if line.strip()]
     raise AssertionError("no summary logged")
+
+
+def test_run_summary_shows_execution_time_for_run_data_dirs(
+    runs: list[str],  # pylint: disable=unused-argument
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO)
+    main.run(make_args(disable_data=["two"]))
+    message = next(r.getMessage() for r in caplog.records if r.getMessage().startswith("Summary"))
+    lines = [line.strip() for line in message.splitlines()[1:]]
+    assert DURATION_RE.search(lines[0])
+    assert lines[1] == "- two  \tdisabled"
+    assert DURATION_RE.search(lines[2])
 
 
 def test_run_skips_disabled_data_dirs_and_marks_them_in_summary(

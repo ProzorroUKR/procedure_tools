@@ -5,6 +5,9 @@ the parameters, an empty file (or ``{}``) uses the defaults.
     2620_tender_wait_status.json      {"status": ["active.qualification", "active.awarded"], "fail_status": "unsuccessful"}
     2230_tender_wait_next_check.json  {}
     3300_wait_date.json               {"date": "{{ tender.contractPeriod.clarificationsUntil }}", "description": "..."}
+
+With --time-offset (env TIME_OFFSET) the tender dates are not waited for: the tender clock is moved forward
+(sandbox time_offset, see procedure_tools.actions.time_offset).
 """
 
 import logging
@@ -12,6 +15,7 @@ import math
 from argparse import Namespace
 from datetime import timedelta
 from functools import partial
+from time import monotonic
 from typing import Any
 
 from requests import Response
@@ -28,6 +32,13 @@ from procedure_tools.actions.common import (
     tender_id as get_tender_id,
 )
 from procedure_tools.actions.registry import action
+from procedure_tools.actions.time_offset import (
+    is_in_future,
+    move_tender_clock,
+    move_tender_clock_through_auctions,
+    move_tender_clock_to_next_check,
+    time_offset_enabled,
+)
 from procedure_tools.client import CDBClient
 from procedure_tools.context import Context
 from procedure_tools.steps import Step
@@ -52,6 +63,10 @@ from procedure_tools.utils.handlers import (
 from procedure_tools.utils.runtime import get_controller
 
 logger = logging.getLogger(__name__)
+
+# --time-offset: a status that doesn't come in this time (from the bots, the auction module, ...) is waited for
+# with the tender clock moved to the next chronograph check
+STATUS_TIME_OFFSET_DELAY = 10
 
 
 # --- waiting primitives
@@ -84,15 +99,27 @@ def wait_tender_status(  # pylint: disable=unused-argument
     controller = get_controller()
     if controller:
         controller.set_activity(None, f"waiting for {', '.join(status)}")
+    waiting_since = monotonic()
     while True:
         response = client.get(f"tenders/{tender_id}")
-        current_status = response.json()["data"]["status"]
+        tender = response.json()["data"]
+        current_status = tender["status"]
         if current_status in status:
             response_handler(response, success_handler=tender_check_status_success_handler)
             return response
         if fail_status and current_status in fail_status:
             response_handler(response, success_handler=tender_check_status_invalid_handler)
             error("Terminated.")
+        next_check = tender.get("next_check")
+        if (
+            time_offset_enabled(context)
+            and current_status != "active.auction"  # the auctions run in real time, see tender_wait_auction
+            and next_check
+            and is_in_future(context, next_check)
+            and monotonic() - waiting_since >= STATUS_TIME_OFFSET_DELAY
+        ):
+            move_tender_clock_to_next_check(context, next_check)
+            waiting_since = monotonic()
         sleep(delay)
 
 
@@ -121,7 +148,12 @@ def wait_auction_participation_urls(
             )
             data = response.json()["data"]
             if "lotValues" in data:
-                lots_with_auction = {lot["id"] for lot in tender_data.get("lots", []) if "auctionPeriod" in lot}
+                # a lot cancelled after the auction is planned keeps its auctionPeriod, but has no auction
+                lots_with_auction = {
+                    lot["id"]
+                    for lot in tender_data.get("lots", [])
+                    if "auctionPeriod" in lot and lot.get("status", "active") == "active"
+                }
                 active_lot_values = [
                     value
                     for value in data["lotValues"]
@@ -181,6 +213,9 @@ def tender_wait_next_check(context: Context, step: Step) -> None:
     if not next_check:
         logger.info("No next check date, nothing to wait for\n")
         return
+    if time_offset_enabled(context):
+        move_tender_clock_to_next_check(context, next_check)
+        return
     wait_until_date(
         next_check,
         client_timedelta=context["client_timedelta"],
@@ -195,6 +230,9 @@ def wait_date(context: Context, step: Step) -> None:
     date = data.get("date")
     if not date:
         error(f'{step.filename}: "date" is required, e.g. {{"date": "{{{{ tender.tenderPeriod.endDate }}}}"}}')
+        return
+    if time_offset_enabled(context):
+        move_tender_clock(context, date, data.get("description"))
         return
     wait_until_date(
         date,
@@ -222,6 +260,9 @@ def tender_awards_wait_complaint_period(context: Context, step: Step) -> None:
     if not end_dates:
         logger.info("No award complaint periods, nothing to wait for\n")
         return
+    if time_offset_enabled(context):
+        move_tender_clock(context, max(end_dates, key=parse_date), "end of award complaint period")
+        return
     wait_until_date(
         max(end_dates),
         client_timedelta=context["client_timedelta"],
@@ -247,6 +288,8 @@ def tender_wait_auction(context: Context, step: Step) -> None:
         skip("Skipping auction: no bids with tokens in context")
         return
     bids_jsons = [{"data": bid, "access": {"token": token}} for bid, token in zip(bids, tokens) if bid and token]
+    if time_offset_enabled(context):
+        move_tender_clock_through_auctions(context)
     wait_auction_participation_urls(context.client, context.args, get_tender_id(context), bids_jsons)
     ensure_awards(context)
 

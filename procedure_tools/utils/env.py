@@ -16,6 +16,8 @@ ARG_ENV_KEYS = {
     "ds_username": ("DS_USERNAME", "DS_USER"),
     "ds_password": ("DS_PASSWORD", "DS_PASS"),
     "acceleration": ("ACCELERATION",),
+    "time_offset": ("TIME_OFFSET",),
+    "time_offset_initial": ("TIME_OFFSET_INITIAL",),
     "signature_verification_disabled": ("SIGNATURE_VERIFICATION_DISABLED",),
     "path": ("API_PATH",),
     "data": ("DATA",),
@@ -37,7 +39,7 @@ ARG_ENV_KEYS = {
 }
 
 LIST_ARGS = frozenset({"data", "disable_data", "pause", "wait"})
-INT_ARGS = frozenset({"acceleration", "seed", "debug_json_level", "parallel"})
+INT_ARGS = frozenset({"acceleration", "time_offset_initial", "seed", "debug_json_level", "parallel"})
 BOOL_ARGS = frozenset(
     {
         "debug",
@@ -46,6 +48,7 @@ BOOL_ARGS = frozenset(
         "disable_claims",
         "disable_questions",
         "signature_verification_disabled",
+        "time_offset",
     }
 )
 # Fill after parse so argparse extend actions do not append to env defaults.
@@ -94,8 +97,15 @@ def get_search_dirs(search_dirs: Sequence[str] | None = None) -> list[str]:
 
 
 def parse_env_content(text: str) -> dict[str, str]:
+    """Parse KEY=VALUE lines.
+
+    A value that opens with a quote and does not close on the same line
+    continues until the line that ends with the matching quote, so list
+    values can be split across lines (see ``_parse_list`` for comments).
+    """
     result: dict[str, str] = {}
-    for raw_line in text.splitlines():
+    lines = iter(text.splitlines())
+    for raw_line in lines:
         line = raw_line.strip()
         if not line or line.startswith("#"):
             continue
@@ -107,7 +117,19 @@ def parse_env_content(text: str) -> dict[str, str]:
         key = key.strip()
         if not key:
             continue
-        result[key] = _unquote_env_value(value.strip())
+        value = value.strip()
+        quote = value[:1]
+        if quote in ('"', "'") and (len(value) == 1 or not value.endswith(quote)):
+            parts = [value[1:]]
+            for next_line in lines:
+                stripped = next_line.rstrip()
+                if stripped.endswith(quote):
+                    parts.append(stripped[:-1])
+                    break
+                parts.append(stripped)
+            result[key] = "\n".join(parts)
+            continue
+        result[key] = _unquote_env_value(value)
     return result
 
 
@@ -241,7 +263,10 @@ def _parse_int(dest: str, value: str) -> int:
 
 
 def _parse_list(value: str) -> list[str] | None:
-    parts = [part.strip() for part in re.split(r"[,\s]+", value.strip()) if part.strip()]
+    # Everything after "#" on each line is a comment, so a multi-line value can
+    # explain every item: DISABLE_DATA="\n  priceQuotation  # why\n"
+    text = "\n".join(line.split("#", 1)[0] for line in value.splitlines())
+    parts = [part.strip() for part in re.split(r"[,\s]+", text.strip()) if part.strip()]
     return parts or None
 
 

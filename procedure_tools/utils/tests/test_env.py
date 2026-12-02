@@ -31,6 +31,32 @@ def test_parse_env_content_supports_export_quotes_and_comments() -> None:
     }
 
 
+def test_parse_env_content_multiline_quoted_value() -> None:
+    values = parse_env_content(
+        'DISABLE_DATA="\n'
+        "    simple.defense  # not supported here\n"
+        "\n"
+        "    # priceQuotation  # temporarily enabled\n"
+        "    priceQuotation, esco\n"
+        '"\n'
+        "API_HOST=https://example.com\n"
+        "SINGLE='one\n"
+        "two'\n"
+    )
+    assert values["API_HOST"] == "https://example.com"
+    assert values["SINGLE"] == "one\ntwo"
+    assert convert_env_value("disable_data", values["DISABLE_DATA"]) == [
+        "simple.defense",
+        "priceQuotation",
+        "esco",
+    ]
+
+
+def test_convert_env_value_list_strips_inline_comment() -> None:
+    assert convert_env_value("data", "aboveThreshold # comment") == ["aboveThreshold"]
+    assert convert_env_value("data", "# only comment") is None
+
+
 def test_convert_env_value_types() -> None:
     assert convert_env_value("debug", "true") is True
     assert convert_env_value("debug_request", "0") is False

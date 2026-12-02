@@ -24,6 +24,7 @@ from procedure_tools.actions.common import (
     tender_token,
 )
 from procedure_tools.actions.registry import action
+from procedure_tools.actions.time_offset import move_tender_clock, time_offset_enabled
 from procedure_tools.context import Context
 from procedure_tools.steps import Step
 from procedure_tools.utils.data import get_data
@@ -120,11 +121,14 @@ def tender_cancellation_wait_status(context: Context, step: Step) -> None:
     current = cancellation(context, index)
     period_end = (current.get("complaintPeriod") or {}).get("endDate")
     if current.get("status") not in statuses and period_end:
-        wait_actions.wait_until_date(
-            period_end,
-            client_timedelta=context["client_timedelta"],
-            date_info_str=f"end of cancellation {index} complaint period",
-        )
+        if time_offset_enabled(context):
+            move_tender_clock(context, period_end, f"end of cancellation {index} complaint period")
+        else:
+            wait_actions.wait_until_date(
+                period_end,
+                client_timedelta=context["client_timedelta"],
+                date_info_str=f"end of cancellation {index} complaint period",
+            )
     logger.info(f"Waiting for cancellation {index} to become {', '.join(statuses)}...\n")
     while True:
         response = context.client.get(cancellation_path(context, index), auth_token=context.args.token)

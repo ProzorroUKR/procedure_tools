@@ -4,8 +4,8 @@
     "title": "Лот №1: {{ fake.word() }}",
     "description": "{{ fake.sentence(nb_words=8) }}",
     "period": {
-      "startDate": "{{ contracts[0].dateModified }}",
-      "endDate": "{{ from_date_iso(contracts[0].dateModified, days=365) }}"
+      "startDate": "{{ to_tender_clock(contracts[0].dateModified) }}",
+      "endDate": "{{ from_date_iso(to_tender_clock(contracts[0].dateModified), days=365) }}"
     },
     "value": {
       "amount": 1660.208333,

@@ -125,7 +125,10 @@
 ```
 usage: procedure-tools [-h] [-v] [-E sandbox] [--host HOST] [--token TOKEN]
                        [--ds-host DS_HOST] [--ds-username DS_USERNAME]
-                       [--ds-password DS_PASSWORD] [-a 460800] [-p /api/0/]
+                       [--ds-password DS_PASSWORD] [-a 460800]
+                       [--time-offset | --no-time-offset]
+                       [--time-offset-initial -2592000]
+                       [--signature-verification-disabled] [-p /api/0/]
                        [-d aboveThreshold [aboveThreshold ...]]
                        [--disable-data aboveThreshold [aboveThreshold ...]]
                        [--parallel [N]] [-m quick(mode:no-auction)]
@@ -175,6 +178,15 @@ options:
   -a 460800, --acceleration 460800
                         acceleration multiplier
 
+  --time-offset, --no-time-offset
+                        Move the sandbox tender clock (time_offset) instead of waiting for the tender dates (env TIME_OFFSET)
+
+  --time-offset-initial -2592000
+                        Create the tender (framework) in the sandbox clock with this offset in seconds, a negative one starts it in the past (env TIME_OFFSET_INITIAL)
+
+  --signature-verification-disabled
+                        Add signature-verification-disabled to procurementMethodDetails (env SIGNATURE_VERIFICATION_DISABLED)
+
   -p /api/0/, --path /api/0/
                         api path
 
@@ -216,6 +228,7 @@ options:
                          - openTendering.EU.econtract
                          - openTendering.UA
                          - openTendering.UA.central
+                         - openTendering.UA.local
                          - priceQuotation
                          - reporting
                          - reporting.local
@@ -282,6 +295,15 @@ cp .env.dev.example .env.dev
 ```
 
 Fill in the file with your credentials.
+
+List values (`DATA`, `DISABLE_DATA`, `PAUSE`, `WAIT`) accept commas or whitespace as separators. Wrap a value in quotes to split it across lines; in list values everything after `#` on a line is a comment:
+
+```
+DISABLE_DATA="
+  simple.defense  # reason it is skipped
+  priceQuotation  # another reason
+"
+```
 
 Use `--env` (or `-E`) to select the file for the current run. It accepts a path or an environment name and looks up `.env.<name>`, `<name>.env`, or `envs/<name>`. If omitted, `PROCEDURE_ENV` is used. If that is also unset, `.env` is used when that file exists.
 
@@ -841,7 +863,7 @@ The runner does not depend on these numbers, they only define the order; a custo
 
 Files with any other extension are resources (documents to upload) that action files reference by title; a resource may carry a number prefix too. When the file on disk is shared by several documents or named differently, the attach file adds `"file": "<resource name>"` next to `"data"` and the title stays the document title.
 
-Every action updates the shared context: created objects (`plan`, `tender`, `bids`, `awards`, `contracts`, `framework`, `agreement`, ...) and their tokens (`tender_token`, `bids_tokens`, `contracts_tokens`, ...). The context is also the template context of the data files, so `{{ tender.id }}`, `{{ contracts[0].dateModified }}` or `{{ plans[1].id }}` resolve to what earlier actions stored. `fake`, `fake_en`, `from_now_iso()`, `from_date_iso()` and `datetime` are available in every template.
+Every action updates the shared context: created objects (`plan`, `tender`, `bids`, `awards`, `contracts`, `framework`, `agreement`, ...) and their tokens (`tender_token`, `bids_tokens`, `contracts_tokens`, ...). The context is also the template context of the data files, so `{{ tender.id }}`, `{{ contracts[0].dateModified }}` or `{{ plans[1].id }}` resolve to what earlier actions stored. `fake`, `fake_en`, `from_now_iso()`, `from_date_iso()`, `to_tender_clock()` and `datetime` are available in every template.
 
 Technical actions (`tender_wait_status`, `tender_wait_next_check`, `wait_date`, `stop_if`, `skip_if`, `context_rename`, ...) cover the waits and branches of a flow. Their parameters live in the data file, for example:
 
@@ -850,6 +872,10 @@ Technical actions (`tender_wait_status`, `tender_wait_next_check`, `wait_date`, 
 2500_tender_wait_status.json    {"status": "complete"}
 2150_tender_wait_next_check.json  {}
 ```
+
+With `--time-offset` (env `TIME_OFFSET`) the waits move the sandbox tender clock forward (`POST tenders/{id}/time_offset`) instead of waiting for the tender dates: `tender_wait_next_check`, `tender_awards_wait_complaint_period`, `wait_date` and `tender_cancellation_wait_status` move it to the date they wait for, `tender_wait_auction` to the start of every auction (the auctions themselves run in real time), `tender_wait_status` to the next chronograph check when the status does not come in a few seconds. It works with or without `--acceleration`; without it the tender has real durations. The templates are in the tender clock: `from_now_iso()` is the tender "now" and `to_tender_clock(contracts[0].dateModified)` shifts a real date of the server (the root `dateModified`) into it. The env examples enable `TIME_OFFSET`; without the env file it is off.
+
+`--time-offset-initial SECONDS` (env `TIME_OFFSET_INITIAL`) creates the tender in a clock with this offset, a negative one starts it in the past (e.g. `-2592000`, 30 days ago): `tender_create` and `framework_create` render their data in that clock and add `time_offset=<seconds>` to `procurementMethodDetails` (`frameworkDetails`). A tender of an agreement gets the clock of the agreement instead (its offset can't be less than the agreement one), so the tenders of a framework created in the past start in the past too. It works with or without `--time-offset`. Note that the API applies the rules in force at the creation date to a tender created in the past.
 
 An unknown action name fails before anything is sent to the API and prints the available actions. `--stop` and `--pause` take a step file name (with or without its number), `--wait` enables the EDR waits, `--parallel` runs several data folders at once, `--disable-data` (env `DISABLE_DATA`) leaves the listed folders out of a run and shows them as `disabled` in the summary.
 
@@ -927,6 +953,7 @@ Data folders:
  - openTendering.EU.econtract
  - openTendering.UA
  - openTendering.UA.central
+ - openTendering.UA.local
  - priceQuotation
  - reporting
  - reporting.local

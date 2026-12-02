@@ -157,3 +157,24 @@ def test_parse_args_disable_data_from_cli_and_env(tmp_path: Path) -> None:
     assert args.disable_data == ["negotiation", "priceQuotation"]
     args = parse_args(REQUIRED, environ={}, search_dirs=["/nonexistent"])
     assert args.disable_data is None
+
+
+def test_parse_args_multiline_disable_data_with_comments(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "API_HOST=https://from-env\n"
+        "API_TOKEN=env-token\n"
+        "DS_HOST=https://ds-from-env\n"
+        "DS_USERNAME=env-user\n"
+        "DS_PASSWORD=env-pass\n"
+        'DISABLE_DATA="\n'
+        "  esco             # reason one\n"
+        "  # negotiation    # commented out\n"
+        "  reporting.local  # reason two\n"
+        '"\n'
+        "DEBUG=true\n",
+        encoding="utf-8",
+    )
+    args = parse_args(["--env", str(env_file)], environ={}, search_dirs=[str(tmp_path)])
+    assert args.disable_data == ["esco", "reporting.local"]
+    assert args.debug is True
