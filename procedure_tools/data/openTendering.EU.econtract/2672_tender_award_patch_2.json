@@ -1,5 +1,11 @@
 {
   "data": {
-    "status": "unsuccessful"
+    "status": "unsuccessful",
+    "rejectionReasons": [
+      {
+        "code": "REJECTION.OTHER.TENDER_DOCUMENTATION_MISMATCH",
+        "rationale": "{{ fake.sentence(nb_words=10) }}"
+      }
+    ]
   }
 }
