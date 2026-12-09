@@ -105,8 +105,10 @@ def tender_bid_res_post(context: Context, step: Step) -> None:
         for evidence in bid_res.get("evidences", []):
             if evidence["type"] == "document" and bid_documents:
                 related_document = evidence["relatedDocument"]
-                related_document["id"] = bid_documents[0]["id"]
-                related_document["title"] = bid_documents[0]["title"]
+                if "id" not in related_document:
+                    related_document["id"] = bid_documents[0]["id"]
+                if "title" not in related_document:
+                    related_document["title"] = bid_documents[0]["title"]
     context.client.post(
         f"tenders/{tender_id(context)}/bids/{bid(context, index)['id']}/requirement_responses",
         json=data,
