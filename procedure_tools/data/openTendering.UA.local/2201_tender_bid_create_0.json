@@ -3,11 +3,13 @@
     "documents": [
       {
         "title": "tender_bid_document_file.txt",
-        "documentType": "qualificationDocuments"
+        "documentType": "qualificationDocuments",
+        "id": "3b46240dab9e4ea6afc1f61326f52860"
       },
       {
         "title": "tender_bid_document_file.txt",
-        "documentType": "technicalSpecifications"
+        "documentType": "technicalSpecifications",
+        "id": "5f58e4e21baf4696bb1cfd67c4f86f73"
       },
       {
         "confidentiality": "buyerOnly",
@@ -19,13 +21,25 @@
     "eligibilityDocuments": [
       {
         "title": "tender_bid_eligibility_document_file.txt",
-        "file": "tender_bid_document_file.txt"
+        "file": "tender_bid_document_file.txt",
+        "documentType": "eligibilityDocuments",
+        "id": "0ce2829010154c58a52998ae7022e81e"
       }
     ],
     "financialDocuments": [
       {
         "title": "tender_bid_financial_document_file.txt",
-        "file": "tender_bid_document_file.txt"
+        "file": "tender_bid_document_file.txt",
+        "documentType": "billOfQuantity",
+        "id": "aa59d73133dc408fa2fc09deccd50b6a"
+      }
+    ],
+    "qualificationDocuments": [
+      {
+        "title": "tender_bid_qualification_document_file.txt",
+        "file": "tender_bid_document_file.txt",
+        "documentType": "qualificationDocuments",
+        "id": "72f9451b61054641952e0b30f8bb8106"
       }
     ],
     "items": [
@@ -106,12 +120,6 @@
         "value": {
           "amount": 500
         }
-      }
-    ],
-    "qualificationDocuments": [
-      {
-        "title": "tender_bid_qualification_document_file.txt",
-        "file": "tender_bid_document_file.txt"
       }
     ],
     "status": "draft",

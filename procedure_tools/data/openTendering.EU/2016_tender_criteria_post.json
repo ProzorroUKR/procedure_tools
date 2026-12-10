@@ -184,6 +184,13 @@
           "requirements": [
             {
               "dataType": "boolean",
+              "eligibleEvidences": [
+                {
+                  "title": "Довідка з НАЗК",
+                  "title_en": "Certificate from the NAPC",
+                  "type": "statement"
+                }
+              ],
               "expectedValue": true,
               "id": "b0fa57a6176c43be9581ce8123c1d269",
               "title": "Відомості про суб’єкта господарювання не внесено до Єдиного державного реєстру осіб, які вчинили корупційні або пов’язані з корупцією правопорушення",
@@ -560,6 +567,13 @@
             {
               "dataType": "boolean",
               "expectedValue": true,
+              "eligibleEvidences": [
+                {
+                  "title": "Витяг з ЄДР",
+                  "title_en": "Extract from the USR",
+                  "type": "statement"
+                }
+              ],
               "id": "c4124372919f473dad63dfb133a5aa26",
               "title": "В Єдиному державному реєстрі юридичних осіб, фізичних осіб - підприємців та громадських формувань присутня інформація, передбачена пунктом 9 частини другої статті 9 Закону України \"Про державну реєстрацію юридичних осіб, фізичних осіб - підприємців та громадських формувань\"",
               "title_en": "The Unified State Register of Legal Entities, Individual Entrepreneurs and Public Associations contains the information referred to in Clause 9 of Part 2 of Article 9 of the Law of Ukraine \"On State Registration of Legal Entities, Individual Entrepreneurs and Public Associations\""
@@ -1233,7 +1247,7 @@
                   "title": "Банківська гарантія забезпечення тендерної пропозиції/пропозиції",
                   "type": "document",
                   "relatedDocument": {
-                    "id": "43d449f630e9440cbee5c128297a7932"
+                    "id": "bddfbb4d30e24a53a734e8faba5839e3"
                   }
                 }
               ],
@@ -1307,7 +1321,7 @@
                   "title": "Банківська гарантія забезпечення тендерної пропозиції/пропозиції",
                   "type": "document",
                   "relatedDocument": {
-                    "id": "43d449f630e9440cbee5c128297a7932"
+                    "id": "bddfbb4d30e24a53a734e8faba5839e3"
                   }
                 }
               ],
@@ -1381,7 +1395,7 @@
                   "title": "Банківська гарантія забезпечення тендерної пропозиції/пропозиції",
                   "type": "document",
                   "relatedDocument": {
-                    "id": "43d449f630e9440cbee5c128297a7932"
+                    "id": "bddfbb4d30e24a53a734e8faba5839e3"
                   }
                 }
               ],
@@ -1466,7 +1480,7 @@
                   "title_en": "Security provision document (guarantee, insurance contract, etc.)",
                   "type": "document",
                   "relatedDocument": {
-                    "id": "43d449f630e9440cbee5c128297a7932"
+                    "id": "bddfbb4d30e24a53a734e8faba5839e3"
                   }
                 }
               ],
@@ -1518,7 +1532,7 @@
                   "title": "Інформаційна довідка або витяг з реєстру",
                   "type": "document",
                   "relatedDocument": {
-                    "id": "43d449f630e9440cbee5c128297a7932"
+                    "id": "bddfbb4d30e24a53a734e8faba5839e3"
                   }
                 }
               ]
@@ -1601,7 +1615,7 @@
                   "title_en": "Security provision document (guarantee, insurance contract, etc.)",
                   "type": "document",
                   "relatedDocument": {
-                    "id": "43d449f630e9440cbee5c128297a7932"
+                    "id": "bddfbb4d30e24a53a734e8faba5839e3"
                   }
                 }
               ],
@@ -1653,7 +1667,7 @@
                   "title": "Інформаційна довідка або витяг з реєстру",
                   "type": "document",
                   "relatedDocument": {
-                    "id": "43d449f630e9440cbee5c128297a7932"
+                    "id": "bddfbb4d30e24a53a734e8faba5839e3"
                   }
                 }
               ]
