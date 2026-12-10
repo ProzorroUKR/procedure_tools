@@ -1,6 +1,16 @@
 {
   "data": [
     {
+      "evidences": [
+        {
+          "relatedDocument": {
+            "title": "name.doc",
+            "id": "0ce2829010154c58a52998ae7022e81e"
+          },
+          "title": "Докази",
+          "type": "document"
+        }
+      ],
       "requirement": {
         "id": "e0ea9ac8fc004988a30d40a12a748129"
       },
@@ -60,7 +70,8 @@
       "evidences": [
         {
           "relatedDocument": {
-            "title": "name.doc"
+            "title": "name.doc",
+            "id": "3b46240dab9e4ea6afc1f61326f52860"
           },
           "title": "Банківська гарантія забезпечення тендерної пропозиції/пропозиції",
           "type": "document"
@@ -75,7 +86,8 @@
       "evidences": [
         {
           "relatedDocument": {
-            "title": "name.doc"
+            "title": "name.doc",
+            "id": "3b46240dab9e4ea6afc1f61326f52860"
           },
           "title": "Банківська гарантія забезпечення тендерної пропозиції/пропозиції",
           "type": "document"
@@ -104,7 +116,8 @@
       "evidences": [
         {
           "relatedDocument": {
-            "title": "name.doc"
+            "title": "name.doc",
+            "id": "72f9451b61054641952e0b30f8bb8106"
           },
           "title": "Інформаційна довідка або витяг з реєстру",
           "type": "document"
@@ -116,15 +129,6 @@
       "value": true
     },
     {
-      "evidences": [
-        {
-          "relatedDocument": {
-            "title": "name.doc"
-          },
-          "title": "Інформаційна довідка або витяг з реєстру",
-          "type": "document"
-        }
-      ],
       "requirement": {
         "id": "c09762d3461d4d3789f84bcbb36ea2ae"
       },
