@@ -35,11 +35,15 @@
           "streetAddress": "{{ fake.street_address() }}"
         },
         "identifier": {
-          "id": "111983",
+          "id": "11100983",
           "legalName": "{{ fake.company() }}",
           "scheme": "UA-EDR"
         },
         "kind": "general",
+        "kindDetails": {
+          "title": "{{ contracts[0].buyer.kindDetails.title}}",
+          "title_en": "{{ contracts[0].buyer.kindDetails.title_en}}"
+        },
         "name": "{{ fake.company() }}"
       }
     ],
@@ -97,6 +101,10 @@
         "scheme": "UA-EDR"
       },
       "kind": "general",
+      "kindDetails": {
+        "title": "{{ contracts[0].buyer.kindDetails.title}}",
+        "title_en": "{{ contracts[0].buyer.kindDetails.title_en}}"
+      },
       "name": "{{ fake.company() }}"
     },
     "status": "draft",

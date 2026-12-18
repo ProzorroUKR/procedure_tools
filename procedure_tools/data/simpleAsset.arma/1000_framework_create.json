@@ -41,6 +41,10 @@
         "scheme": "UA-EDR"
       },
       "kind": "authority",
+      "kindDetails": {
+        "title_en": "Public authority, local government or law enforcement agency",
+        "title": "Орган державної влади, місцевого самоврядування або правоохоронний орган"
+	  },
       "name": "{{ fake.company() }}"
     },
     "qualificationPeriod": {

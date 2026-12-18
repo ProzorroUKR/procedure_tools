@@ -26,7 +26,7 @@
     "valueCurrencyEquality": true
   },
   "data": {
-    "contractTemplateName": "GENERAL.0001.01",
+    "contractTemplateName": "GENERAL.0002.01",
     "items": [
       {
         "additionalClassifications": [
@@ -350,6 +350,10 @@
         "scheme": "UA-EDR"
       },
       "kind": "special",
+      "kindDetails": {
+        "title_en": "A legal entity that operates in one or more specific business areas",
+        "title": "Юридична особа, яка здійснює діяльність в одній або декількох окремих сферах господарювання"
+	  },
       "name": "{{ fake.company() }}",
       "contract_owner": "broker",
       "signerInfo": {
