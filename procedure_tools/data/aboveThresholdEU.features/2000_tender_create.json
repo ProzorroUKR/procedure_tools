@@ -480,6 +480,10 @@
         "scheme": "UA-EDR"
       },
       "kind": "general",
+      "kindDetails": {
+        "title": "{{ contracts[0].buyer.kindDetails.title}}",
+        "title_en": "{{ contracts[0].buyer.kindDetails.title_en}}"
+      },
       "name": "{{ fake.company() }}",
       "name_en": "Test facility #1 of Kyiv"
     },

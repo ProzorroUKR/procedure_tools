@@ -31,7 +31,7 @@
       {
         "id": "dd426ce4c76f48849b3d8e8699b0b3ce",
         "identifier": {
-          "id": "111983",
+          "id": "11100983",
           "legalName": "{{ fake.company() }}",
           "scheme": "UA-EDR"
         },
@@ -40,7 +40,7 @@
       {
         "id": "881d1efa739e4cceb24e45075996bbfb",
         "identifier": {
-          "id": "111984",
+          "id": "11100984",
           "legalName": "{{ fake.company() }}",
           "scheme": "UA-EDR"
         },
@@ -49,7 +49,7 @@
       {
         "id": "bf08d7d965c24296a195445200785bae",
         "identifier": {
-          "id": "111985",
+          "id": "11100985",
           "legalName": "{{ fake.company() }}",
           "scheme": "UA-EDR"
         },
@@ -271,6 +271,10 @@
         "uri": "http://www.dus.gov.ua/"
       },
       "kind": "central",
+      "kindDetails": {
+        "title_en": "Legal entity that meets the needs of the state or territorial community (CPB)",
+        "title": "Юридична особа, яка забезпечує потреби держави або територіальної громади (ЦЗО)"
+	  },
       "name": "{{ fake.company() }}",
       "name_en": "State administration"
     },

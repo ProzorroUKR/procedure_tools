@@ -35,11 +35,15 @@
           "streetAddress": "{{ fake.street_address() }}"
         },
         "identifier": {
-          "id": "111983",
+          "id": "11100983",
           "legalName": "{{ fake.company() }}",
           "scheme": "UA-EDR"
         },
         "kind": "general",
+        "kindDetails": {
+          "title_en": "Legal person providing the needs of the state or territorial community",
+          "title": "Юридична особа, яка забезпечує потреби держави або територіальної громади"
+        },
         "name": "{{ fake.company() }}"
       }
     ],
@@ -81,6 +85,10 @@
         "scheme": "UA-EDR"
       },
       "kind": "central",
+      "kindDetails": {
+        "title_en": "Legal entity that meets the needs of the state or territorial community (CPB)",
+        "title": "Юридична особа, яка забезпечує потреби держави або територіальної громади (ЦЗО)"
+      },
       "name": "{{ fake.company() }}"
     },
     "status": "draft",

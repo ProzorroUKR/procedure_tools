@@ -150,6 +150,10 @@
       },
       "contract_owner": "{{ contracts[0].buyer.contract_owner }}",
       "kind": "{{ contracts[0].buyer.kind }}",
+      "kindDetails": {
+        "title": "{{ contracts[0].buyer.kindDetails.title }}",
+        "title_en": "{{ contracts[0].buyer.kindDetails.title_en }}"
+      },
       "signerInfo": {
         "name": "{{ contracts[0].buyer.signerInfo.name }}",
         "email": "{{ contracts[0].buyer.signerInfo.email }}",

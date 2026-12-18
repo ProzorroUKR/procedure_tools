@@ -41,6 +41,10 @@
         "uri": "http://www.dus.gov.ua/"
       },
       "kind": "other",
+      "kindDetails": {
+        "title_en": "An enterprise, institution or organization, including an international one, that does not belong to the customers",
+        "title": "Підприємство, установа або організація, в тому числі міжнародна, що не належить до замовників"
+	  },
       "name": "{{ fake.company() }}"
     },
     "qualificationPeriod": {

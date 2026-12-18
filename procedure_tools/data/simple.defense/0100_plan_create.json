@@ -35,11 +35,15 @@
           "streetAddress": "{{ fake.street_address() }}"
         },
         "identifier": {
-          "id": "111983",
+          "id": "11100983",
           "legalName": "{{ fake.company() }}",
           "scheme": "UA-EDR"
         },
         "kind": "defense",
+        "kindDetails": {
+          "title_en": "Procuring entity that conducts procurement for the defense needs",
+          "title": "Замовник, що здійснює закупівлі для потреб оборони"
+        },
         "name": "{{ fake.company() }}"
       }
     ],
@@ -81,6 +85,10 @@
         "scheme": "UA-EDR"
       },
       "kind": "defense",
+      "kindDetails": {
+        "title_en": "Procuring entity that conducts procurement for the defense needs",
+        "title": "Замовник, що здійснює закупівлі для потреб оборони"
+	  },
       "name": "{{ fake.company() }}"
     },
     "status": "draft",
