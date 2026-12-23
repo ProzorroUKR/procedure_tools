@@ -61,6 +61,10 @@ ORGANIZATION: dict[str, Any] = {
     "name": "org",
     "name_en": "org en",
     "kind": "general",
+    "kindDetails": {
+        "title": "Юридична особа, яка забезпечує потреби держави або територіальної громади",
+        "title_en": "Legal person providing the needs of the state or territorial community",
+    },
     "scale": "micro",
     "contract_owner": "broker",
     "address": {

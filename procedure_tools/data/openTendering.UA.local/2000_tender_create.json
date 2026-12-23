@@ -526,6 +526,10 @@
         "scheme": "UA-EDR"
       },
       "kind": "special",
+      "kindDetails": {
+        "title_en": "A legal entity that operates in one or more specific business areas",
+        "title": "Юридична особа, яка здійснює діяльність в одній або декількох окремих сферах господарювання"
+      },
       "name": "{{ fake.company() }}"
     },
     "status": "draft",

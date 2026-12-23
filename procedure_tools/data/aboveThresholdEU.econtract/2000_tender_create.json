@@ -26,7 +26,7 @@
     "valueCurrencyEquality": true
   },
   "data": {
-    "contractTemplateName": "GENERAL.0001.01",
+    "contractTemplateName": "GENERAL.0002.01",
     "items": [
       {
         "additionalClassifications": [
@@ -501,6 +501,10 @@
         "scheme": "UA-EDR"
       },
       "kind": "general",
+      "kindDetails": {
+        "title_en": "Legal person providing the needs of the state or territorial community",
+        "title": "Юридична особа, яка забезпечує потреби держави або територіальної громади"
+	  },
       "name": "{{ fake.company() }}",
       "name_en": "Test facility #1 of Kyiv",
       "contract_owner": "broker",

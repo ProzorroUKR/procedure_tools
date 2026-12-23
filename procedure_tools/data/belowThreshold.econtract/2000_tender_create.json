@@ -26,7 +26,7 @@
     "valueCurrencyEquality": true
   },
   "data": {
-    "contractTemplateName": "GENERAL.0001.01",
+    "contractTemplateName": "GENERAL.0002.01",
     "enquiryPeriod": {
       "endDate": "{{ from_now_iso(days=30) }}"
     },
@@ -400,6 +400,10 @@
         "uri": "http://www.dus.gov.ua/"
       },
       "kind": "general",
+      "kindDetails": {
+        "title_en": "Legal person providing the needs of the state or territorial community",
+        "title": "Юридична особа, яка забезпечує потреби держави або територіальної громади"
+	  },
       "name": "{{ fake.company() }}",
       "contract_owner": "broker",
       "signerInfo": {

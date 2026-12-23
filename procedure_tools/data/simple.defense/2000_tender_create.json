@@ -231,6 +231,10 @@
         "scheme": "UA-EDR"
       },
       "kind": "defense",
+      "kindDetails": {
+        "title_en": "Procuring entity that conducts procurement for the defense needs",
+        "title": "Замовник, що здійснює закупівлі для потреб оборони"
+	  },
       "name": "{{ fake.company() }}"
     },
     "status": "draft",

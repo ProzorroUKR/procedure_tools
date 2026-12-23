@@ -3,7 +3,7 @@
     "rationale": "Погодження зміни ціни в договорі про закупівлю в бік зменшення (без зміни кількості (обсягу) та якості товарів, робіт і послуг), у тому числі у разі коливання ціни товару на ринку",
     "rationale_en": "Approval of a price change in a procurement contract in a downward direction (without changing the quantity (volume) and quality of goods, works and services), including in the event of fluctuations in the price of goods on the market",
     "rationaleTypes": [
-      "priceReduction"
+      "fiscalYearExtension"
     ],
     "modifications": {
       "items": [
