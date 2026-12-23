@@ -173,9 +173,9 @@ def ensure_bids(context: Context) -> list[dict[str, Any]]:
         return bids
     logger.info("Checking bids...\n")
     response = get_until(context, f"tenders/{tender_id(context)}/bids", auth_token=context.args.token)
-    bids = response.json()["data"]
-    context["bids"] = bids
-    return bids
+    fetched: list[dict[str, Any]] = response.json()["data"]
+    context["bids"] = fetched
+    return fetched
 
 
 def award(context: Context, index: int) -> dict[str, Any]:
