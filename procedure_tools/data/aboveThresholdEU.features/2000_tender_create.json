@@ -481,8 +481,8 @@
       },
       "kind": "general",
       "kindDetails": {
-        "title": "{{ contracts[0].buyer.kindDetails.title}}",
-        "title_en": "{{ contracts[0].buyer.kindDetails.title_en}}"
+        "title": "Юридична особа, яка забезпечує потреби держави або територіальної громади",
+        "title_en": "Legal person providing the needs of the state or territorial community"
       },
       "name": "{{ fake.company() }}",
       "name_en": "Test facility #1 of Kyiv"
